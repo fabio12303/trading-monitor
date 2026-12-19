@@ -1,29 +1,42 @@
-// TRADING MONITOR
-// Applicazione finanziaria
 
 const TradingMonitor = {
-
     name: "Trading Monitor",
     version: "1.0.0",
 
-    status: "online",
+    async loadMarkets() {
+        const status = document.getElementById("status");
 
-    init() {
-        console.log("Trading Monitor avviato!");
-        console.log("Versione:", this.version);
-    },
+        try {
+            status.textContent = "Connessione...";
 
-    formatPrice(value) {
-        return new Intl.NumberFormat("it-IT", {
-            style: "currency",
-            currency: "USD"
-        }).format(value);
-    },
+            const response = await fetch(
+                "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true"
+            );
 
-    formatPercentage(value) {
-        return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+            if (!response.ok) {
+                throw new Error("Errore API: " + response.status);
+            }
+
+            const data = await response.json();
+
+            document.getElementById("bitcoin").textContent =
+                "$" + data.bitcoin.usd.toLocaleString("en-US");
+
+            document.getElementById("ethereum").textContent =
+                "$" + data.ethereum.usd.toLocaleString("en-US");
+
+            status.textContent = "Online";
+
+        } catch (error) {
+            console.error(error);
+            status.textContent = "Connessione non disponibile";
+        }
     }
-
 };
 
-TradingMonitor.init();
+TradingMonitor.loadMarkets();
+
+setInterval(() => {
+    TradingMonitor.loadMarkets();
+}, 60000);
+
